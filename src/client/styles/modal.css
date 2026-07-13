@@ -1,0 +1,88 @@
+.app-modal-root {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 9999;
+    width: min(360px, calc(100vw - 40px));
+    pointer-events: none;
+}
+
+.app-modal {
+    width: 100%;
+    box-sizing: border-box;
+    border: var(--default-solid-border);
+    background: linear-gradient(180deg, #fafafa 0%, #f2f2f2 100%);
+    opacity: 0;
+    transform: translateY(-12px);
+    transition:
+        opacity 0.2s ease,
+        transform 0.2s ease;
+    pointer-events: auto;
+}
+
+.app-modal-root.visible .app-modal {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.app-modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px 10px;
+    border-bottom: var(--thin-solid-border);
+    background-color: var(--background-color);
+}
+
+.app-modal-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.app-modal-icon {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 auto;
+}
+
+.app-modal-title {
+    margin: 0;
+    font-size: var(--medium-font-size);
+    letter-spacing: 0.04em;
+}
+
+.app-modal-close {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+    padding: 5px;
+    font-size: var(--small-font-size);
+    background-color: var(--background-color);
+    border: none;
+}
+
+.app-modal-message {
+    margin: 0;
+    padding: 12px 14px 14px;
+    line-height: 1.4;
+    white-space: pre-line;
+}
+
+.app-modal[data-variant='error'] {
+    border-color: #8b2c2c;
+}
+
+.app-modal[data-variant='success'] {
+    border-color: #2f6b3a;
+}
+
+@media screen and (max-width: 740px) {
+    .app-modal-root {
+        top: 14px;
+        right: 14px;
+        width: calc(100vw - 40px);
+    }
+}

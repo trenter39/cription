@@ -1,31 +1,38 @@
 {
-  "name": "cription",
-  "version": "1.0.0",
-  "description": "web-designed application where you can guess various words by description",
-  "keywords": [
-    "web-application",
-    "guess",
-    "words"
-  ],
-  "repository": {
-    "type": "git",
-    "url": "-"
-  },
-  "license": "MIT",
-  "author": "trenter39",
-  "type": "module",
-  "main": "app.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "dependencies": {
-    "bcrypt": "^6.0.0",
-    "cookie-parser": "^1.4.7",
-    "dotenv": "^17.2.3",
-    "express": "^5.1.0",
-    "express-session": "^1.18.2",
-    "express-validator": "^7.2.1",
-    "jsonwebtoken": "^9.0.2",
-    "pg": "^8.16.3"
-  }
+    "name": "cription",
+    "version": "1.0.0",
+    "description": "web-designed application where you can guess various words by description",
+    "keywords": [
+        "web-application",
+        "guess",
+        "words"
+    ],
+    "repository": {
+        "type": "git",
+        "url": "-"
+    },
+    "license": "MIT",
+    "author": "trenter39",
+    "type": "module",
+    "main": "app.js",
+    "scripts": {
+        "test": "echo \"Error: no test specified\" && exit 1",
+        "format": "prettier --write \"app.js\" \"package.json\" \"readme.md\" \"docker-compose.yml\" \"src/server/**/*.{js,json}\" \"src/client/**/*.{js,css,html,json,md,yml,yaml,sql}\""
+    },
+    "dependencies": {
+        "bcrypt": "^6.0.0",
+        "cookie-parser": "^1.4.7",
+        "dotenv": "^17.2.3",
+        "express": "^5.1.0",
+        "express-session": "^1.18.2",
+        "express-validator": "^7.2.1",
+        "jsonwebtoken": "^9.0.2",
+        "pg": "^8.16.3",
+        "prettier": "^3.9.5"
+    },
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "eslint": "^10.7.0",
+        "globals": "^17.7.0"
+    }
 }
