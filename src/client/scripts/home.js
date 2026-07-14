@@ -20,6 +20,10 @@ let currentSecondExample = '';
 let currentWordID;
 let progressData;
 let timerInterval;
+let isGuessSubmitting = false;
+let isGuessCommitting = false;
+let hasCommittedGuess = false;
+let lastSubmittedGuess = '';
 
 // DOM ELEMENTS
 let gameArea = document.getElementById('game-area');
@@ -35,7 +39,7 @@ let keyHints = document.getElementById('key-hints');
 let startGameText = document.getElementById('start-game');
 let restartGameText = document.getElementById('restart-game');
 let inputContainer = document.getElementById('word-input-container');
-let submitGuess = document.getElementById('submit-guess');
+let submitGuessButton = document.getElementById('submit-guess');
 let authorizeButton = document.getElementById('btn-authorize');
 
 // Word data elements
@@ -82,7 +86,7 @@ function bindUIControls() {
         window.location.href = '/login';
     });
 
-    submitGuess.addEventListener('click', () => {
+    submitGuessButton.addEventListener('click', () => {
         if (gameStarted && checkWordLength()) checkGuess();
     });
 
@@ -118,13 +122,17 @@ async function startGame() {
     keyHints.classList.add('hidden');
     levelDisplay.classList.remove('hidden');
 
-    submitGuess.style.display = 'inline';
-    submitGuess.classList.remove('hidden');
+    submitGuessButton.style.display = 'inline';
+    submitGuessButton.classList.remove('hidden');
 
     attemptsRemaining = MAX_ATTEMPTS;
     gameStarted = true;
     isOutOfTime = false;
     hasProcessedGuess = false;
+    isGuessSubmitting = false;
+    isGuessCommitting = false;
+    hasCommittedGuess = false;
+    lastSubmittedGuess = '';
 
     // Time Setup
     let timeValue = document.querySelector('.settings-time.selected').textContent.trim();
@@ -160,7 +168,7 @@ function updateTimer() {
         clearInterval(timerInterval);
         isUserGuessed = false;
         isOutOfTime = true;
-        showGameResults();
+        finalizeTimedOutRound();
     }
 }
 
@@ -226,19 +234,77 @@ function checkWordLength() {
     return userGuess.length === currentWord.length;
 }
 
-// Processes the user's guess, updates input colors, and checks win/loss condition
-function checkGuess() {
-    if (hasProcessedGuess) return;
-
-    let inputs = document.querySelectorAll('.letter-box:not([disabled])');
-    let userGuess = Array.from(inputs)
+function getCurrentGuess() {
+    const inputs = document.querySelectorAll('.letter-box:not([disabled])');
+    const userGuess = Array.from(inputs)
         .map((input) => input.value)
         .join('');
 
-    isUserGuessed = userGuess.toLowerCase() === currentWord.toLowerCase();
+    return { inputs, userGuess };
+}
 
-    // Check if game should end (Win or No Attempts Left)
-    if (attemptsRemaining <= 1 || isUserGuessed) {
+// Processes the user's guess through the server response, updates input colors, and checks win/loss condition
+async function checkGuess() {
+    if (hasProcessedGuess || isGuessSubmitting) return;
+
+    isGuessSubmitting = true;
+
+    try {
+        const { inputs, userGuess } = getCurrentGuess();
+        lastSubmittedGuess = userGuess;
+        const guessResult = await submitGuess(currentWordID, userGuess);
+
+        if (!guessResult) return;
+
+        applyGuessResult(guessResult, inputs, userGuess);
+    } finally {
+        isGuessSubmitting = false;
+    }
+}
+
+async function finalizeTimedOutRound() {
+    if (hasProcessedGuess || isGuessSubmitting) return;
+
+    isGuessSubmitting = true;
+
+    try {
+        const { inputs, userGuess } = getCurrentGuess();
+        lastSubmittedGuess = userGuess;
+        const guessResult = await submitGuess(currentWordID, userGuess);
+
+        if (!guessResult) {
+            hasProcessedGuess = true;
+            showGameResults();
+            return;
+        }
+
+        isUserGuessed = guessResult.correct;
+        hasCommittedGuess = guessResult.persisted === true;
+
+        if (guessResult.progress) {
+            progressData = guessResult.progress;
+            setLevelStats();
+        }
+
+        colorInputs(inputs, userGuess);
+        hasProcessedGuess = true;
+        setTimeout(() => showGameResults(), 500);
+    } finally {
+        isGuessSubmitting = false;
+    }
+}
+
+function applyGuessResult(guessResult, inputs, userGuess) {
+    isUserGuessed = guessResult.correct;
+    hasCommittedGuess = guessResult.persisted === true;
+
+    if (guessResult.progress) {
+        progressData = guessResult.progress;
+        setLevelStats();
+    }
+
+    // Check if game should end (Win, No Attempts Left, or Time Out)
+    if (isOutOfTime || attemptsRemaining <= 1 || isUserGuessed) {
         hasProcessedGuess = true;
 
         // Color the last attempts before showing results
@@ -281,8 +347,6 @@ function showGameResults() {
     if (isUserGuessed) {
         outputTitle = wordGuessedOutput[Math.floor(Math.random() * wordGuessedOutput.length)];
         resultMessage.classList.add('guessedWord');
-        // console.log("Word is guessed!");
-        markWordAsGuessed(currentWordID);
     } else {
         if (chosenTime !== 'Any' && isOutOfTime) {
             outputTitle = timeIsOutOutput[Math.floor(Math.random() * timeIsOutOutput.length)];
@@ -291,8 +355,6 @@ function showGameResults() {
                 wordNotGuessedOutput[Math.floor(Math.random() * wordGuessedOutput.length)];
         }
         resultMessage.classList.add('notGuessedWord');
-        // console.log("Word is not guessed!");
-        markWordAsAttempt(currentWordID);
     }
 
     // Output word data to DOM elements
@@ -304,6 +366,8 @@ function showGameResults() {
 
     resultArea.style.display = 'block';
     restartGameText.innerHTML = 'Guess next word';
+
+    commitFinalGuess();
 }
 
 // Resets the game state and returns to the main settings menu
@@ -314,8 +378,8 @@ function returnToMainMenu() {
     timeContainer.classList.add('hidden');
     levelDisplay.classList.add('hidden');
 
-    submitGuess.classList.add('hidden');
-    submitGuess.style.display = 'none';
+    submitGuessButton.classList.add('hidden');
+    submitGuessButton.style.display = 'none';
 
     keyHints.classList.remove('hidden');
     wordDescription.innerHTML = 'the description of word will be displayed here';
@@ -333,6 +397,10 @@ function returnToMainMenu() {
 
     gameStarted = false;
     clearInterval(timerInterval);
+    isGuessSubmitting = false;
+    isGuessCommitting = false;
+    hasCommittedGuess = false;
+    lastSubmittedGuess = '';
 
     // console.log("Home layout is back.");
 }
@@ -412,46 +480,56 @@ async function pickRandomWord(level) {
     }
 }
 
-async function markWordAsGuessed(wordId) {
+async function submitGuess(wordId, userGuess, commitGuess = false) {
     try {
-        const res = await fetch('/api/progress/guess', {
+        const res = await fetch(`/api/words/${wordId}/guess`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'include',
-            body: JSON.stringify({ word_id: wordId }),
+            body: JSON.stringify({ guess: userGuess, commit: commitGuess }),
         });
 
         if (res.status === 401) {
             updateUIStateBasedOnAuth(false);
-            return;
+            return null;
         }
 
         if (!res.ok) {
-            console.error('Failed to update progress');
-            return;
+            console.error('Failed to submit guess');
+            return null;
         }
 
-        progressData = await res.json();
+        const data = await res.json();
+
+        progressData = data.progress;
         setLevelStats();
-    } catch (err) {
-        console.error('Guess update error:', err);
+
+        return data;
+    } catch (error) {
+        console.log('Error submitting guess:', error);
+        return null;
     }
 }
 
-async function markWordAsAttempt(wordId) {
-    try {
-        const res = await fetch('/api/progress/attempt', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({ word_id: wordId }),
-        });
+async function commitFinalGuess() {
+    if (hasCommittedGuess || isGuessCommitting || !lastSubmittedGuess) return;
 
-        if (res.status === 401) {
-            updateUIStateBasedOnAuth(false);
+    hasCommittedGuess = true;
+    isGuessCommitting = true;
+
+    try {
+        const data = await submitGuess(currentWordID, lastSubmittedGuess, true);
+
+        if (!data) return;
+
+        if (data.progress) {
+            progressData = data.progress;
+            setLevelStats();
         }
-    } catch (err) {
-        console.error('Attempt update error:', err);
+    } catch (error) {
+        console.log('Error committing final guess:', error);
+    } finally {
+        isGuessCommitting = false;
     }
 }
 
