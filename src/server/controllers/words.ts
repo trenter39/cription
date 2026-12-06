@@ -1,11 +1,25 @@
 import db from '../config/db.js';
-import { ok, badRequest, internalServerError, notFound } from '../utils/httpResponses.js';
+import { Request, Response } from 'express';
+import {
+    ok,
+    badRequest,
+    internalServerError,
+    unauthorized,
+    notFound,
+} from '../utils/httpResponses.js';
 import { validateRequiredFields } from '../utils/fieldValidator.js';
 
-export async function getWordCounts(req, res) {
+interface WordCountRow {
+    level: string;
+    count: string;
+}
+
+export async function getWordCounts(req: Request, res: Response) {
     try {
-        const wordCounts = {};
-        const result = await db.query('select level, count(*) from words group by level');
+        const wordCounts: Record<string, number> = {};
+        const result = await db.query<WordCountRow>(
+            'select level, count(*) from words group by level'
+        );
 
         result.rows.forEach((row) => {
             wordCounts[row.level] = parseInt(row.count, 10);
@@ -17,7 +31,11 @@ export async function getWordCounts(req, res) {
     }
 }
 
-export async function getRandomWord(req, res) {
+export async function getRandomWord(req: Request, res: Response) {
+    if (!req.user) {
+        return unauthorized(res, 'Unathorized');
+    }
+
     const level = req.query.level;
 
     if (!level) {
@@ -50,7 +68,7 @@ export async function getRandomWord(req, res) {
     }
 }
 
-export async function getWord(req, res) {
+export async function getWord(req: Request<{ id: string }>, res: Response) {
     const wordId = req.params.id;
     const idPattern = /^[0-9]+$/;
     if (!idPattern.test(wordId)) {
@@ -72,7 +90,7 @@ export async function getWord(req, res) {
     }
 }
 
-export async function getWords(req, res) {
+export async function getWords(req: Request, res: Response) {
     const { level } = req.query;
 
     try {
@@ -96,7 +114,11 @@ export async function getWords(req, res) {
     }
 }
 
-export async function guessWord(req, res) {
+export async function guessWord(req: Request<{ id: string }>, res: Response) {
+    if (!req.user) {
+        return unauthorized(res, 'Unathorized');
+    }
+
     const wordId = req.params.id;
     const idPattern = /^[0-9]+$/;
 

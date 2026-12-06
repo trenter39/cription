@@ -1,4 +1,7 @@
-export function validateRequiredFields(body, fields) {
+export function validateRequiredFields(
+    body: Record<string, unknown>,
+    fields: readonly string[]
+): string | null {
     for (const field of fields) {
         const value = body[field];
 
@@ -14,7 +17,7 @@ export function validateRequiredFields(body, fields) {
     return null;
 }
 
-export function validateUsername(username) {
+export function validateUsername(username: string) {
     const trimmedUsername = username.trim();
     const usernameRegex = /^[a-zA-Z0-9._-]{3,15}$/;
 
@@ -25,7 +28,7 @@ export function validateUsername(username) {
     return null;
 }
 
-export function validateEmail(email) {
+export function validateEmail(email: string) {
     const trimmedEmail = email.trim();
     const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
@@ -36,7 +39,7 @@ export function validateEmail(email) {
     return null;
 }
 
-export function validatePassword(password) {
+export function validatePassword(password: string) {
     const trimmedPassword = password.trim();
     const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 

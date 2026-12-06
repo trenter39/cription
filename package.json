@@ -14,25 +14,37 @@
     "license": "MIT",
     "author": "trenter39",
     "type": "module",
-    "main": "app.js",
+    "main": "dist/app.js",
     "scripts": {
+        "dev": "tsx watch src/app.ts",
+        "build": "tsc",
+        "start": "node dist/app.js",
+        "typecheck": "tsc --noEmit",
         "test": "echo \"Error: no test specified\" && exit 1",
-        "format": "prettier --write \"app.js\" \"package.json\" \"readme.md\" \"docker-compose.yml\" \"src/server/**/*.{js,json}\" \"src/client/**/*.{js,css,html,json,md,yml,yaml,sql}\""
+        "format": "prettier --write \"src/app.ts\" \"package.json\" \"readme.md\" \"docker-compose.yml\" \"src/server/**/*.{ts,json}\" \"src/client/**/*.{js,css,html,json,md,yml,yaml,sql}\""
     },
     "dependencies": {
         "bcrypt": "^6.0.0",
         "cookie-parser": "^1.4.7",
-        "dotenv": "^17.2.3",
-        "express": "^5.1.0",
+        "dotenv": "^17.4.2",
+        "express": "^5.3.0",
         "express-session": "^1.18.2",
         "express-validator": "^7.2.1",
         "jsonwebtoken": "^9.0.2",
-        "pg": "^8.16.3",
+        "pg": "^8.23.1",
         "prettier": "^3.9.5"
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",
+        "@types/bcrypt": "^6.0.0",
+        "@types/cookie-parser": "^1.4.10",
+        "@types/express": "^5.0.6",
+        "@types/jsonwebtoken": "^9.0.10",
+        "@types/node": "^26.6.11",
+        "@types/pg": "^8.23.1",
         "eslint": "^10.7.0",
-        "globals": "^17.7.0"
+        "globals": "^17.7.0",
+        "tsx": "^4.23.15",
+        "typescript": "^7.0.2"
     }
 }

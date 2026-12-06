@@ -1,5 +1,7 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import type { SignOptions } from 'jsonwebtoken';
+import { Request, Response } from 'express';
 import db from '../config/db.js';
 import { JWT_SECRET, JWT_EXPIRES_IN } from '../config/conf.js';
 import {
@@ -18,7 +20,7 @@ import {
     validatePassword,
 } from '../utils/fieldValidator.js';
 
-export async function register(req, res) {
+export async function register(req: Request, res: Response) {
     const missingFields = validateRequiredFields(req.body || {}, ['username', 'email', 'password']);
     if (missingFields) {
         return badRequest(res, missingFields);
@@ -67,7 +69,7 @@ export async function register(req, res) {
     }
 }
 
-export async function login(req, res) {
+export async function login(req: Request, res: Response) {
     const missingFields = validateRequiredFields(req.body || {}, ['email', 'password']);
     if (missingFields) {
         return badRequest(res, missingFields);
@@ -95,8 +97,8 @@ export async function login(req, res) {
             return unauthorized(res, 'Invalid email or password');
         }
 
-        const token = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, {
-            expiresIn: JWT_EXPIRES_IN,
+        const token = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET as string, {
+            expiresIn: JWT_EXPIRES_IN as SignOptions['expiresIn'],
         });
 
         res.cookie('token', token, {
@@ -119,12 +121,16 @@ export async function login(req, res) {
     }
 }
 
-export function logout(req, res) {
+export function logout(req: Request, res: Response) {
     res.clearCookie('token');
     res.json({ message: 'Logged out successfully' });
 }
 
-export async function getAccount(req, res) {
+export async function getAccount(req: Request, res: Response) {
+    if (!req.user) {
+        return unauthorized(res, 'Unathorized');
+    }
+
     try {
         const result = await db.query('select username, email from users where id = $1', [
             req.user.id,

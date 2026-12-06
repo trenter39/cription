@@ -1,8 +1,12 @@
 import db from '../config/db.js';
-import { ok, badRequest, internalServerError } from '../utils/httpResponses.js';
-import { validateRequiredFields } from '../utils/fieldValidator.js';
+import { Request, Response } from 'express';
+import { ok, unauthorized, internalServerError } from '../utils/httpResponses.js';
 
-export async function getProgress(req, res) {
+export async function getProgress(req: Request, res: Response) {
+    if (!req.user) {
+        return unauthorized(res, 'Unathorized');
+    }
+
     try {
         const sql = `
             select w.level,
@@ -20,7 +24,11 @@ export async function getProgress(req, res) {
     }
 }
 
-export async function getGuessAttempts(req, res) {
+export async function getGuessAttempts(req: Request, res: Response) {
+    if (!req.user) {
+        return unauthorized(res, 'Unathorized');
+    }
+
     try {
         const sql = `
             select guessed_words, failed_attempts
