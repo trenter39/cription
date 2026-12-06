@@ -5,7 +5,6 @@ import { fileURLToPath } from 'url';
 import authRoutes from './server/routes/auth.js';
 import progressRoutes from './server/routes/progress.js';
 import wordRoutes from './server/routes/words.js';
-import { PORT } from './server/config/conf.js';
 
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -36,6 +35,4 @@ app.use((_, res) => {
     res.redirect('/');
 });
 
-app.listen(PORT, () => {
-    console.log(`App running on http://localhost:${PORT}/`);
-});
+export default app;
