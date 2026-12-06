@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import authRoutes from './server/routes/auth.js';
 import progressRoutes from './server/routes/progress.js';
 import wordRoutes from './server/routes/words.js';
+import { badRequest, notFound } from './server/utils/httpResponses.js';
 
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -18,6 +19,26 @@ app.use(express.static(clientRoot));
 app.use('/api', authRoutes);
 app.use('/api/progress', progressRoutes);
 app.use('/api/words', wordRoutes);
+
+app.use(
+    '/api',
+    (error: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+        if (
+            typeof error === 'object' &&
+            error !== null &&
+            'type' in error &&
+            error.type === 'entity.parse.failed'
+        ) {
+            return badRequest(res, 'Invalid JSON request body');
+        }
+
+        next(error);
+    }
+);
+
+app.use('/api', (_, res) => {
+    notFound(res, 'API route not found');
+});
 
 app.get('/', (_, res) => {
     res.sendFile('pages/home.html', { root: clientRoot });

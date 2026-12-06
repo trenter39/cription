@@ -1,4 +1,22 @@
-import { Response } from 'express';
+import { Request, Response } from 'express';
+
+export function methodNotAllowed(allowedMethods: string[]) {
+    return (req: Request, res: Response): Response => {
+        const methods = new Set(allowedMethods);
+        if (methods.has('GET')) {
+            methods.add('HEAD');
+        }
+        methods.add('OPTIONS');
+
+        res.setHeader('Allow', [...methods].join(', '));
+
+        if (req.method === 'OPTIONS') {
+            return res.status(204).send();
+        }
+
+        return res.status(405).json({ error: 'Method not allowed' });
+    };
+}
 
 export function ok(res: Response, content: unknown): Response {
     return res.status(200).json(content);

@@ -9,7 +9,11 @@ export function validateRequiredFields(
             return `Field '${field}' is required`;
         }
 
-        if (typeof value === 'string' && !value.trim()) {
+        if (typeof value !== 'string') {
+            return `Field '${field}' must be a string`;
+        }
+
+        if (!value.trim()) {
             return `Field '${field}' is required`;
         }
     }
@@ -40,10 +44,11 @@ export function validateEmail(email: string) {
 }
 
 export function validatePassword(password: string) {
-    const trimmedPassword = password.trim();
-    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+    const hasLowercase = /[a-z]/.test(password);
+    const hasUppercase = /[A-Z]/.test(password);
+    const hasDigit = /[0-9]/.test(password);
 
-    if (!passwordRegex.test(trimmedPassword)) {
+    if (Array.from(password).length < 8 || !hasLowercase || !hasUppercase || !hasDigit) {
         return 'Password must include at least 8 characters, one uppercase letter, one lowercase letter, and one digit.';
     }
 

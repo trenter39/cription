@@ -18,6 +18,12 @@ describe('validateRequiredFields', () => {
             "Field 'email' is required"
         );
     });
+
+    it('rejects values that are not strings', () => {
+        expect(validateRequiredFields({ email: {} }, ['email'])).toBe(
+            "Field 'email' must be a string"
+        );
+    });
 });
 
 describe('validateUsername', () => {
@@ -45,7 +51,19 @@ describe('validatePassword', () => {
         expect(validatePassword('StrongPass1')).toBeNull();
     });
 
+    it('validates the full password, including leading and trailing spaces', () => {
+        expect(validatePassword(' Abc1234 ')).toBeNull();
+    });
+
+    it('checks required character classes across line separators', () => {
+        expect(validatePassword('\nAbcdef12')).toBeNull();
+    });
+
     it('rejects a password without an uppercase letter', () => {
         expect(validatePassword('strongpass1')).not.toBeNull();
+    });
+
+    it('does not treat Unicode decimal digits as ASCII digits', () => {
+        expect(validatePassword('StrongPass１')).not.toBeNull();
     });
 });

@@ -1,4 +1,6 @@
 node_modules
 dist
-.vitest/
+.hypothesis
+.schemathesis
+.vitest
 .env
