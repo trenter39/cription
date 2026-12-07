@@ -1,9 +1,29 @@
 // User output feedback at the end of the round
 import { wordGuessedOutput, wordNotGuessedOutput, timeIsOutOutput } from '../data/output.js';
 
+interface ProgressLevel {
+    level: string;
+    guessed_count: number | string;
+    total_count: number | string;
+}
+
+interface WordResponse {
+    id: number;
+    word: string;
+    description: string;
+    example1: string;
+    example2: string;
+}
+
+interface GuessResponse {
+    correct: boolean;
+    persisted?: boolean;
+    progress?: ProgressLevel[];
+}
+
 // CONFIGURATION & STATE
 const MAX_ATTEMPTS = 3;
-let chosenTime = 'Any';
+let chosenTime: number | 'Any' = 'Any';
 let currentLevel = 'B1';
 
 let gameStarted = false;
@@ -17,42 +37,50 @@ let currentWord = '';
 let currentDescription = '';
 let currentFirstExample = '';
 let currentSecondExample = '';
-let currentWordID;
-let progressData;
-let timerInterval;
+let currentWordID: number | undefined;
+let progressData: ProgressLevel[] | undefined;
+let timerInterval: ReturnType<typeof setInterval> | undefined;
 let isGuessSubmitting = false;
 let isGuessCommitting = false;
 let hasCommittedGuess = false;
 let lastSubmittedGuess = '';
 
 // DOM ELEMENTS
-let gameArea = document.getElementById('game-area');
-let resultArea = document.getElementById('result-area');
-let settingsArea = document.getElementById('settings-area');
-let navigationArea = document.getElementById('navigation-area');
-let welcomeScreen = document.getElementById('welcome-screen');
-let timeContainer = document.getElementById('time-container');
-let timeCounter = document.getElementById('time-counter');
-let wordDescription = document.getElementById('word-description');
-let levelDisplay = document.getElementById('level-display');
-let keyHints = document.getElementById('key-hints');
-let startGameText = document.getElementById('start-game');
-let restartGameText = document.getElementById('restart-game');
-let inputContainer = document.getElementById('word-input-container');
-let submitGuessButton = document.getElementById('submit-guess');
-let authorizeButton = document.getElementById('btn-authorize');
+const gameArea = getElement('game-area');
+const resultArea = getElement('result-area');
+const settingsArea = getElement('settings-area');
+const navigationArea = getElement('navigation-area');
+const welcomeScreen = getElement('welcome-screen');
+const timeContainer = getElement('time-container');
+const timeCounter = getElement('time-counter');
+const wordDescription = getElement('word-description');
+const levelDisplay = getElement('level-display');
+const keyHints = getElement('key-hints');
+const startGameText = getElement('start-game');
+const restartGameText = getElement('restart-game');
+const inputContainer = getElement('word-input-container');
+const submitGuessButton = getElement('submit-guess');
+const authorizeButton = getElement('btn-authorize');
 
 // Word data elements
-let resultWord = document.getElementById('result-word');
-let resultDescription = document.getElementById('result-description');
+const resultWord = getElement('result-word');
+const resultDescription = getElement('result-description');
 
 // Result elements
-let firstExample = document.getElementById('example-1');
-let secondExample = document.getElementById('example-2');
-let resultMessage = document.getElementById('result-message');
+const firstExample = getElement('example-1');
+const secondExample = getElement('example-2');
+const resultMessage = getElement('result-message');
 
 // Changeable result output
 let outputTitle = '';
+
+function getElement(id: string): HTMLElement {
+    const element = document.getElementById(id);
+    if (!element) {
+        throw new Error(`Missing required page element: ${id}`);
+    }
+    return element;
+}
 
 // Initialization
 initGame();
@@ -94,15 +122,11 @@ function bindUIControls() {
 
     restartGameText.addEventListener('click', returnToMainMenu);
 
-    document.querySelectorAll('.settings-level').forEach((el) => {
-        el.addEventListener('click', function () {
-            selectLevel(this);
-        });
+    document.querySelectorAll<HTMLElement>('.settings-level').forEach((element) => {
+        element.addEventListener('click', () => selectLevel(element));
     });
-    document.querySelectorAll('.settings-time').forEach((el) => {
-        el.addEventListener('click', function () {
-            selectTime(this);
-        });
+    document.querySelectorAll<HTMLElement>('.settings-time').forEach((element) => {
+        element.addEventListener('click', () => selectTime(element));
     });
 }
 
@@ -135,8 +159,15 @@ async function startGame() {
     lastSubmittedGuess = '';
 
     // Time Setup
-    let timeValue = document.querySelector('.settings-time.selected').textContent.trim();
+    const selectedTime = document.querySelector('.settings-time.selected');
+    if (!selectedTime?.textContent) {
+        throw new Error('No time option is selected');
+    }
+    const timeValue = selectedTime.textContent.trim();
     chosenTime = timeValue === 'Any' ? 'Any' : parseInt(timeValue, 10);
+    if (typeof chosenTime === 'number' && Number.isNaN(chosenTime)) {
+        throw new Error('Selected time is invalid');
+    }
 
     if (chosenTime !== 'Any') {
         setTimer();
@@ -153,7 +184,8 @@ async function startGame() {
 
 // Sets up the visual timer and starts the interval
 function setTimer() {
-    timeCounter.textContent = chosenTime;
+    if (chosenTime === 'Any') return;
+    timeCounter.textContent = String(chosenTime);
     timeContainer.classList.remove('hidden');
     updateTimer();
     timerInterval = setInterval(updateTimer, 1000);
@@ -161,11 +193,11 @@ function setTimer() {
 
 // Decrements timer. Triggered every second
 function updateTimer() {
-    timeCounter.textContent = chosenTime;
-    if (chosenTime > 0) {
+    timeCounter.textContent = String(chosenTime);
+    if (typeof chosenTime === 'number' && chosenTime > 0) {
         chosenTime--;
     } else {
-        clearInterval(timerInterval);
+        if (timerInterval !== undefined) clearInterval(timerInterval);
         isUserGuessed = false;
         isOutOfTime = true;
         finalizeTimedOutRound();
@@ -174,7 +206,7 @@ function updateTimer() {
 
 // Generates input fields for each letter of the target word.
 // Adds navigationArea logic (Arrow keys, Backspace) for these specific inputs
-function createInputBlocks(length) {
+function createInputBlocks(length: number): void {
     // Create inputs
     for (let i = 0; i < length; i++) {
         let input = document.createElement('input');
@@ -190,7 +222,7 @@ function createInputBlocks(length) {
     }
 
     // Add navigationArea logic to new inputs
-    let inputs = document.querySelectorAll('.letter-box:not([disabled])');
+    const inputs = document.querySelectorAll<HTMLInputElement>('.letter-box:not([disabled])');
     if (inputs.length > 0) inputs[0].focus();
 
     inputs.forEach((input, index) => {
@@ -227,15 +259,15 @@ function createInputBlocks(length) {
 
 // Validates if the user has filled all input fields
 function checkWordLength() {
-    let inputs = document.querySelectorAll('.letter-box:not([disabled])');
+    const inputs = document.querySelectorAll<HTMLInputElement>('.letter-box:not([disabled])');
     let userGuess = Array.from(inputs)
         .map((input) => input.value)
         .join('');
     return userGuess.length === currentWord.length;
 }
 
-function getCurrentGuess() {
-    const inputs = document.querySelectorAll('.letter-box:not([disabled])');
+function getCurrentGuess(): { inputs: NodeListOf<HTMLInputElement>; userGuess: string } {
+    const inputs = document.querySelectorAll<HTMLInputElement>('.letter-box:not([disabled])');
     const userGuess = Array.from(inputs)
         .map((input) => input.value)
         .join('');
@@ -246,6 +278,7 @@ function getCurrentGuess() {
 // Processes the user's guess through the server response, updates input colors, and checks win/loss condition
 async function checkGuess() {
     if (hasProcessedGuess || isGuessSubmitting) return;
+    if (currentWordID === undefined) return;
 
     isGuessSubmitting = true;
 
@@ -264,6 +297,7 @@ async function checkGuess() {
 
 async function finalizeTimedOutRound() {
     if (hasProcessedGuess || isGuessSubmitting) return;
+    if (currentWordID === undefined) return;
 
     isGuessSubmitting = true;
 
@@ -294,7 +328,11 @@ async function finalizeTimedOutRound() {
     }
 }
 
-function applyGuessResult(guessResult, inputs, userGuess) {
+function applyGuessResult(
+    guessResult: GuessResponse,
+    inputs: NodeListOf<HTMLInputElement>,
+    userGuess: string
+): void {
     isUserGuessed = guessResult.correct;
     hasCommittedGuess = guessResult.persisted === true;
 
@@ -318,7 +356,7 @@ function applyGuessResult(guessResult, inputs, userGuess) {
     colorInputs(inputs, userGuess);
 
     // Add spacer and new row
-    let space = document.createElement('div');
+    const space = document.createElement('div');
     space.classList.add('margin-div');
     inputContainer.appendChild(space);
 
@@ -326,7 +364,7 @@ function applyGuessResult(guessResult, inputs, userGuess) {
 }
 
 // Helper to color inputs based on correctness
-function colorInputs(inputs, userGuess) {
+function colorInputs(inputs: NodeListOf<HTMLInputElement>, userGuess: string): void {
     inputs.forEach((input, index) => {
         input.disabled = true;
         const guessedChar = userGuess[index].toLowerCase();
@@ -342,7 +380,7 @@ function showGameResults() {
     timeContainer.classList.add('hidden');
     gameArea.style.display = 'none';
     resultMessage.className = '';
-    clearInterval(timerInterval);
+    if (timerInterval !== undefined) clearInterval(timerInterval);
 
     if (isUserGuessed) {
         outputTitle = wordGuessedOutput[Math.floor(Math.random() * wordGuessedOutput.length)];
@@ -396,7 +434,7 @@ function returnToMainMenu() {
     resultArea.style.display = 'none';
 
     gameStarted = false;
-    clearInterval(timerInterval);
+    if (timerInterval !== undefined) clearInterval(timerInterval);
     isGuessSubmitting = false;
     isGuessCommitting = false;
     hasCommittedGuess = false;
@@ -407,11 +445,11 @@ function returnToMainMenu() {
 
 // UTILITIES
 
-function capitalizeWord(word) {
+function capitalizeWord(word: string): string {
     return word[0].toUpperCase() + word.slice(1);
 }
 
-function selectLevel(element) {
+function selectLevel(element: HTMLElement): void {
     document.querySelectorAll('.settings-level').forEach((el) => {
         el.classList.remove('selected');
     });
@@ -420,7 +458,7 @@ function selectLevel(element) {
     levelDisplay.textContent = currentLevel;
 }
 
-function selectTime(element) {
+function selectTime(element: HTMLElement): void {
     document.querySelectorAll('.settings-time').forEach((el) => {
         el.classList.remove('selected');
     });
@@ -428,24 +466,25 @@ function selectTime(element) {
     timeCounter.textContent = element.textContent.trim();
 }
 
-async function updateLevelStat(level) {
+async function updateLevelStat(level: string): Promise<void> {
     if (!progressData) return;
-    let levelData = progressData.find((obj) => obj.level === level);
-    let guessed = levelData.guessed_count;
-    let total = levelData.total_count;
+    const levelData = progressData.find((obj) => obj.level === level);
+    if (!levelData) return;
+    let guessed = Number(levelData.guessed_count);
+    const total = Number(levelData.total_count);
     const countElement = document.getElementById(`level-stat-${level.toLowerCase()}`);
     if (countElement && guessed < total) {
         countElement.textContent = `${guessed++}/${total}`;
     }
 }
 
-function setLevelStats() {
+function setLevelStats(): void {
     if (!progressData) return;
     progressData.forEach((levelObj) => {
         const level = levelObj.level;
         const guessed = levelObj.guessed_count;
         const total = levelObj.total_count;
-        if (isNaN(total)) return;
+        if (Number.isNaN(Number(total))) return;
         const countElement = document.getElementById(`level-stat-${level.toLowerCase()}`);
         if (countElement) {
             countElement.textContent = `${guessed}/${total}`;
@@ -455,7 +494,7 @@ function setLevelStats() {
 
 // API INTERACTION
 
-async function pickRandomWord(level) {
+async function pickRandomWord(level: string): Promise<void> {
     try {
         const res = await fetch(`/api/words/random?level=${encodeURIComponent(level)}`, {
             credentials: 'include',
@@ -468,7 +507,7 @@ async function pickRandomWord(level) {
 
         if (!res.ok) throw new Error('Failed to fetch word!');
 
-        const randomWord = await res.json();
+        const randomWord = (await res.json()) as WordResponse;
 
         currentWordID = randomWord.id;
         currentWord = randomWord.word;
@@ -480,7 +519,11 @@ async function pickRandomWord(level) {
     }
 }
 
-async function submitGuess(wordId, userGuess, commitGuess = false) {
+async function submitGuess(
+    wordId: number,
+    userGuess: string,
+    commitGuess = false
+): Promise<GuessResponse | null> {
     try {
         const res = await fetch(`/api/words/${wordId}/guess`, {
             method: 'POST',
@@ -499,7 +542,7 @@ async function submitGuess(wordId, userGuess, commitGuess = false) {
             return null;
         }
 
-        const data = await res.json();
+        const data = (await res.json()) as GuessResponse;
 
         progressData = data.progress;
         setLevelStats();
@@ -513,6 +556,7 @@ async function submitGuess(wordId, userGuess, commitGuess = false) {
 
 async function commitFinalGuess() {
     if (hasCommittedGuess || isGuessCommitting || !lastSubmittedGuess) return;
+    if (currentWordID === undefined) return;
 
     hasCommittedGuess = true;
     isGuessCommitting = true;
@@ -547,7 +591,7 @@ async function loadProgress() {
             return;
         }
 
-        progressData = await res.json();
+        progressData = (await res.json()) as ProgressLevel[];
         updateUIStateBasedOnAuth(true);
         setLevelStats();
     } catch (err) {
@@ -556,7 +600,7 @@ async function loadProgress() {
     }
 }
 
-async function updateUIStateBasedOnAuth(isAuthenticated) {
+async function updateUIStateBasedOnAuth(isAuthenticated: boolean): Promise<void> {
     if (!isAuthenticated) {
         gameArea.style.display = 'none';
         navigationArea.style.display = 'none';

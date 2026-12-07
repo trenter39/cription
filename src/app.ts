@@ -9,11 +9,14 @@ import { badRequest, notFound } from './server/utils/httpResponses.js';
 
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const clientRoot = path.resolve(__dirname, '../src/client');
+const projectRoot = path.resolve(__dirname, '..');
+const clientRoot = path.join(projectRoot, 'src/client');
+const compiledClientRoot = path.join(projectRoot, 'dist/client');
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+app.use(express.static(compiledClientRoot));
 app.use(express.static(clientRoot));
 
 app.use('/api', authRoutes);

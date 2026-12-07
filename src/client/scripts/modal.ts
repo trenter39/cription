@@ -1,3 +1,18 @@
+interface ModalOptions {
+    title?: string;
+    message?: string;
+    variant?: 'success' | 'error';
+}
+
+declare global {
+    interface Window {
+        AppModal?: {
+            show(options?: ModalOptions): void;
+            hide(): void;
+        };
+    }
+}
+
 (function () {
     const modalId = 'app-modal-root';
 
@@ -28,7 +43,11 @@
 
         document.body.appendChild(modalRoot);
 
-        modalRoot.querySelector('.app-modal-close').addEventListener('click', () => {
+        const closeButton = modalRoot.querySelector<HTMLButtonElement>('.app-modal-close');
+        if (!closeButton) {
+            throw new Error('Modal close button was not created');
+        }
+        closeButton.addEventListener('click', () => {
             hideModal();
         });
 
@@ -42,7 +61,7 @@
             return;
         }
 
-        const modal = modalRoot.querySelector('.app-modal');
+        const modal = modalRoot.querySelector<HTMLDivElement>('.app-modal');
 
         if (modal) {
             modal.hidden = true;
@@ -52,12 +71,12 @@
         modalRoot.classList.remove('visible');
     }
 
-    function showModal({ title = 'Error', message = '', variant = 'error' } = {}) {
+    function showModal({ title = 'Error', message = '', variant = 'error' }: ModalOptions = {}) {
         const modalRoot = ensureModalRoot();
-        const modal = modalRoot.querySelector('.app-modal');
-        const titleElement = modalRoot.querySelector('.app-modal-title');
-        const iconElement = modalRoot.querySelector('.app-modal-icon');
-        const messageElement = modalRoot.querySelector('.app-modal-message');
+        const modal = modalRoot.querySelector<HTMLDivElement>('.app-modal');
+        const titleElement = modalRoot.querySelector<HTMLHeadingElement>('.app-modal-title');
+        const iconElement = modalRoot.querySelector<HTMLImageElement>('.app-modal-icon');
+        const messageElement = modalRoot.querySelector<HTMLParagraphElement>('.app-modal-message');
 
         if (!modal || !titleElement || !iconElement || !messageElement) {
             return;
@@ -77,3 +96,5 @@
         hide: hideModal,
     };
 })();
+
+export {};

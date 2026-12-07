@@ -1,6 +1,6 @@
 # Cription
 
-Interactive vocabulary training platform built with TypeScript, Node.js, Express, PostgreSQL and Vanilla JS. This project focuses on cognitive recall skills (guessing words by definition) and features levels from A1 to C2, time modes, and user progress tracking.
+Interactive vocabulary training platform built with TypeScript, Node.js, Express and PostgreSQL. The game focuses on cognitive recall skills (guessing words by definition) and features levels from A1 to C2, time modes, and user progress tracking.
 
 ## Setup Instructions
 

@@ -1,3 +1,15 @@
+interface ApiErrorResponse {
+    error?: string;
+}
+
+function getRequiredElement<T extends HTMLElement>(id: string, elementType: { new (): T }): T {
+    const element = document.getElementById(id);
+    if (!(element instanceof elementType)) {
+        throw new Error(`Missing required page element: ${id}`);
+    }
+    return element;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     // UI Animation
     const authContainer = document.getElementById('auth-container');
@@ -9,19 +21,29 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 300);
 
     // REGISTER LOGIC
-    const formRegister = document.getElementById('form-register');
+    const formRegister = getRequiredElement('form-register', HTMLFormElement);
 
     formRegister.addEventListener('submit', async (e) => {
         e.preventDefault();
 
         // Capture inputs
-        const username = document.getElementById('input-register-username').value.trim();
-        const email = document.getElementById('input-register-email').value.trim();
-        const verifyEmail = document.getElementById('input-register-verify-email').value.trim();
-        const password = document.getElementById('input-register-password').value.trim();
-        const verifyPassword = document
-            .getElementById('input-register-verify-password')
-            .value.trim();
+        const username = getRequiredElement(
+            'input-register-username',
+            HTMLInputElement
+        ).value.trim();
+        const email = getRequiredElement('input-register-email', HTMLInputElement).value.trim();
+        const verifyEmail = getRequiredElement(
+            'input-register-verify-email',
+            HTMLInputElement
+        ).value.trim();
+        const password = getRequiredElement(
+            'input-register-password',
+            HTMLInputElement
+        ).value.trim();
+        const verifyPassword = getRequiredElement(
+            'input-register-verify-password',
+            HTMLInputElement
+        ).value.trim();
 
         // Client-side validation
         if (!username || !email || !verifyEmail || !password || !verifyPassword) {
@@ -46,7 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 body: JSON.stringify({ username, email, password }),
             });
 
-            const data = await res.json();
+            const data = (await res.json()) as ApiErrorResponse;
 
             // Handle Response
             if (!res.ok) {
@@ -64,14 +86,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    const formLogin = document.getElementById('form-login');
+    const formLogin = getRequiredElement('form-login', HTMLFormElement);
 
     formLogin.addEventListener('submit', async (e) => {
         e.preventDefault();
 
         // Capture inputs
-        const email = document.getElementById('input-login-email').value.trim();
-        const password = document.getElementById('input-login-password').value.trim();
+        const email = getRequiredElement('input-login-email', HTMLInputElement).value.trim();
+        const password = getRequiredElement('input-login-password', HTMLInputElement).value.trim();
 
         if (!email || !password) {
             return showStatus('Please enter both email and password.', 'error', 'feedback-login');
@@ -86,7 +108,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 body: JSON.stringify({ email, password }),
             });
 
-            const data = await res.json();
+            const data = (await res.json()) as ApiErrorResponse;
 
             // Handle error
             if (!res.ok) {
@@ -102,7 +124,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    function showStatus(message, variant, fallbackId) {
+    function showStatus(message: string, variant: 'success' | 'error', fallbackId: string): void {
         if (window.AppModal) {
             window.AppModal.show({
                 title: variant === 'success' ? 'Success' : 'Error',
