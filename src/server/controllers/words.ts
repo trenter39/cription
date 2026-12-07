@@ -14,6 +14,22 @@ interface WordCountRow {
     count: string;
 }
 
+const wordLevels = new Set(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
+const maxWordId = 2_147_483_647;
+
+function isWordLevel(value: unknown): value is string {
+    return typeof value === 'string' && wordLevels.has(value);
+}
+
+function parseWordId(value: string): number | null {
+    if (!/^[0-9]+$/.test(value)) {
+        return null;
+    }
+
+    const wordId = Number(value);
+    return Number.isSafeInteger(wordId) && wordId > 0 && wordId <= maxWordId ? wordId : null;
+}
+
 export async function getWordCounts(req: Request, res: Response) {
     try {
         const wordCounts: Record<string, number> = {};
@@ -38,8 +54,12 @@ export async function getRandomWord(req: Request, res: Response) {
 
     const level = req.query.level;
 
-    if (!level) {
+    if (level === undefined) {
         return badRequest(res, 'Level query parameter is required');
+    }
+
+    if (!isWordLevel(level)) {
+        return badRequest(res, 'Please enter a valid word level.');
     }
 
     const userId = req.user.id;
@@ -69,9 +89,8 @@ export async function getRandomWord(req: Request, res: Response) {
 }
 
 export async function getWord(req: Request<{ id: string }>, res: Response) {
-    const wordId = req.params.id;
-    const idPattern = /^[0-9]+$/;
-    if (!idPattern.test(wordId)) {
+    const wordId = parseWordId(req.params.id);
+    if (wordId === null) {
         return badRequest(res, 'Please enter a valid word ID.');
     }
 
@@ -92,6 +111,10 @@ export async function getWord(req: Request<{ id: string }>, res: Response) {
 
 export async function getWords(req: Request, res: Response) {
     const { level } = req.query;
+
+    if (level !== undefined && !isWordLevel(level)) {
+        return badRequest(res, 'Please enter a valid word level.');
+    }
 
     try {
         let sql = 'select * from words';
@@ -119,10 +142,9 @@ export async function guessWord(req: Request<{ id: string }>, res: Response) {
         return unauthorized(res, 'Unathorized');
     }
 
-    const wordId = req.params.id;
-    const idPattern = /^[0-9]+$/;
+    const wordId = parseWordId(req.params.id);
 
-    if (!idPattern.test(wordId)) {
+    if (wordId === null) {
         return badRequest(res, 'Please enter a valid word ID.');
     }
 

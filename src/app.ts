@@ -32,6 +32,10 @@ app.use(
             return badRequest(res, 'Invalid JSON request body');
         }
 
+        if (error instanceof TypeError && error.message === 'argument string is required') {
+            return badRequest(res, 'Invalid Content-Type header');
+        }
+
         next(error);
     }
 );

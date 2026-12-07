@@ -65,6 +65,20 @@ describe('word endpoints', () => {
         expect(a1Words.body.every((word: { level: string }) => word.level === 'A1')).toBe(true);
     });
 
+    it('rejects invalid word levels before querying the database', async () => {
+        const words = await request(app)
+            .get('/api/words')
+            .query({ level: '__not_in_enum__' })
+            .set('Cookie', tokenCookie(user));
+        const randomWord = await request(app)
+            .get('/api/words/random')
+            .query({ level: '__not_in_enum__' })
+            .set('Cookie', tokenCookie(user));
+
+        expect(words.status).toBe(400);
+        expect(randomWord.status).toBe(400);
+    });
+
     it('returns word counts grouped by level', async () => {
         const response = await request(app)
             .get('/api/words/counts')
@@ -135,6 +149,11 @@ describe('word endpoints', () => {
             .set('Cookie', tokenCookie(user));
         expect(invalid.status).toBe(400);
 
+        const outOfRange = await request(app)
+            .get('/api/words/2147483648')
+            .set('Cookie', tokenCookie(user));
+        expect(outOfRange.status).toBe(400);
+
         const missingId = await db.query<{ id: number }>(
             "select nextval('public.words_id_seq') as id"
         );
@@ -160,6 +179,12 @@ describe('guess endpoint', () => {
             .set('Cookie', tokenCookie(user))
             .send({ guess: 'anything' });
         expect(invalidId.status).toBe(400);
+
+        const zeroId = await request(app)
+            .post('/api/words/0/guess')
+            .set('Cookie', tokenCookie(user))
+            .send({ guess: 'anything' });
+        expect(zeroId.status).toBe(400);
 
         const missingGuess = await request(app)
             .post(`/api/words/${c2Word.id}/guess`)

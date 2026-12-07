@@ -21,6 +21,13 @@ describe('unmatched routes', () => {
         expect(response.body).toEqual({ error: 'Invalid JSON request body' });
     });
 
+    it('returns JSON 400 for a malformed Content-Type header', async () => {
+        const response = await request(app).post('/api/logout').set('Content-Type', ';').send('{}');
+
+        expect(response.status).toBe(400);
+        expect(response.body).toEqual({ error: 'Invalid Content-Type header' });
+    });
+
     it('rejects JSON fields with the wrong type instead of returning a server error', async () => {
         const response = await request(app).post('/api/login').send({
             email: {},
